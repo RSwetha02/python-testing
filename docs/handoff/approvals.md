@@ -1,6 +1,4 @@
-# Approval record
+Scope: isolated FastAPI test only; not production approval.
 
-Status: Pending. No approvals are recorded here yet.
-
-Only the authorized human approver may add approval lines after the approved
-artifacts are on the default branch.
+Approved: docs/api/openapi.yaml 1.0.0 at commit ee240d8258b084d99ffcc64a528e62146a5f2d4d by RSwetha02
+Approved: docs/adr/0001-authentication.md ADR-0001 rev 1 at commit ee240d8258b084d99ffcc64a528e62146a5f2d4d by RSwetha02
