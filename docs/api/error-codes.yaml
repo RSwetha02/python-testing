@@ -1,0 +1,26 @@
+version: 1
+errors:
+  VAL-0001:
+    title: Validation failed
+    status: 400
+    description: Request validation failed or the request body was malformed.
+
+  AUTH-0001:
+    title: Invalid email or password
+    status: 401
+    description: Login credentials were invalid. Do not distinguish unknown email from wrong password.
+
+  AUTH-0002:
+    title: Account already exists
+    status: 409
+    description: Registration email is already registered. This response can reveal account existence.
+
+  RATE-0001:
+    title: Too many requests
+    status: 429
+    description: Request limit exceeded. Include a Retry-After header.
+
+  GEN-0001:
+    title: Unexpected error
+    status: 500
+    description: Unexpected server error. Do not return stack traces.
