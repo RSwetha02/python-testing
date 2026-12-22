@@ -1,0 +1,236 @@
+openapi: 3.1.0
+info:
+  title: FastAPI Authentication Pilot
+  version: 1.0.0
+  description: Draft contract; requires architect approval.
+
+paths:
+  /auth/register:
+    post:
+      operationId: registerUser
+      summary: Register an account
+      description: >
+        Draft choice: return 409 for a duplicate email. This reveals whether
+        an email is registered and requires architect approval.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      responses:
+        "201":
+          description: Account created. Log in separately to receive a token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/ValidationProblem"
+        "409":
+          $ref: "#/components/responses/DuplicateEmail"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/UnexpectedProblem"
+
+  /auth/login:
+    post:
+      operationId: loginUser
+      summary: Log in and receive a JWT bearer access token
+      description: Return the same 401 response for an unknown email and a wrong password.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      responses:
+        "200":
+          description: Access token issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Token"
+        "400":
+          $ref: "#/components/responses/ValidationProblem"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/UnexpectedProblem"
+
+components:
+  schemas:
+    Credentials:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          writeOnly: true
+          description: Password policy is TBD in ADR-0001.
+
+    User:
+      type: object
+      required:
+        - id
+        - email
+      properties:
+        id:
+          type: string
+          description: User identifier; format is TBD in ADR-0001.
+        email:
+          type: string
+          format: email
+
+    Token:
+      type: object
+      required:
+        - access_token
+        - token_type
+        - expires_in
+      properties:
+        access_token:
+          type: string
+          description: Signed JWT. Signing and validation details are TBD in ADR-0001.
+        token_type:
+          type: string
+          const: bearer
+        expires_in:
+          type: integer
+          minimum: 1
+          description: Token lifetime in seconds; value is TBD in ADR-0001.
+
+    Problem:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - code
+        - correlation_id
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+          enum:
+            - VAL-0001
+            - AUTH-0001
+            - AUTH-0002
+            - RATE-0001
+            - GEN-0001
+        correlation_id:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+
+  responses:
+    ValidationProblem:
+      description: Invalid request or malformed JSON
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            validationFailed:
+              value:
+                type: about:blank
+                title: Validation failed
+                status: 400
+                code: VAL-0001
+                correlation_id: example-correlation-id
+
+    DuplicateEmail:
+      description: Email is already registered
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            duplicateEmail:
+              value:
+                type: about:blank
+                title: Account already exists
+                status: 409
+                code: AUTH-0002
+                correlation_id: example-correlation-id
+
+    InvalidCredentials:
+      description: Email or password is invalid
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            invalidCredentials:
+              value:
+                type: about:blank
+                title: Invalid email or password
+                status: 401
+                code: AUTH-0001
+                correlation_id: example-correlation-id
+
+    RateLimited:
+      description: Too many requests
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            rateLimited:
+              value:
+                type: about:blank
+                title: Too many requests
+                status: 429
+                code: RATE-0001
+                correlation_id: example-correlation-id
+
+    UnexpectedProblem:
+      description: Unexpected server error
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            unexpectedError:
+              value:
+                type: about:blank
+                title: Unexpected error
+                status: 500
+                code: GEN-0001
+                correlation_id: example-correlation-id
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
